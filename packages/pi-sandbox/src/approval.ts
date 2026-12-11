@@ -110,7 +110,8 @@ async function approveBoundaryRequest(
   context: TrapApprovalContext,
 ): Promise<TrapApprovalResult> {
   if (!context.broker) {
-    return askHuman(request, context, "pi-auto-review broker is unavailable");
+    // No broker installed: human approval is the configured path, not a failure.
+    return askHuman(request, context);
   }
 
   let decision;

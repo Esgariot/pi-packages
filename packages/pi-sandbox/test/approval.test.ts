@@ -261,6 +261,21 @@ test("uses a human only for defer or an unavailable broker", async () => {
   assert.equal(prompts, 2);
 });
 
+test("broker-absent approval carries no failure reason", async () => {
+  const reasons: (string | undefined)[] = [];
+  const result = await approveSandboxTrap(trap, {
+    ...context,
+    humanApproval: async (_request, reason) => {
+      reasons.push(reason);
+      return "allow-once";
+    },
+  });
+  assert.equal(result.action, "allow");
+  assert.equal(result.source, "human");
+  assert.equal(result.reason, undefined);
+  assert.deepEqual(reasons, [undefined]);
+});
+
 test("never sends an explicit deny-match to a model or human", async () => {
   const fake = brokerFor({ kind: "allow", review });
   let prompted = false;

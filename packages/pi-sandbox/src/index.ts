@@ -16,6 +16,10 @@ import {
   type HumanApproval,
 } from "./approval.ts";
 import {
+  assistantContextSnippet,
+  formatApprovalTitle,
+} from "./approval-prompt.ts";
+import {
   loadPiSandboxConfig,
   validatePiSandboxConfig,
   type HostIPCConfig,
@@ -122,24 +126,12 @@ function externalSubagentDiagnostic(pi: ExtensionAPI): {
 function humanApproval(ctx: ExtensionContext): HumanApproval {
   return async (request, reason, signal) => {
     if (!ctx.hasUI) return "deny";
-    const target =
-      request.surface === "host-ipc"
-        ? request.command ?? request.operation
-        : request.resolvedPath ??
-          request.path ??
-          request.destination ??
-          request.operation;
-    const suffix = reason ? `\n${reason}` : "";
-    const hostWarning =
-      request.surface === "host-ipc"
-        ? request.matchedPolicy?.rule === "unix-socket-eperm"
-          ? "\nWarning: the first sandboxed attempt may already have had partial side effects. The retry runs on the host outside the OS sandbox."
-          : "\nWarning: this command will run on the host outside the OS sandbox."
-        : "";
+    const entries =
+      ctx.sessionManager?.getBranch?.() ?? ctx.sessionManager?.getEntries?.();
     const selected = await ctx.ui.select(
-      `Sandbox approval required: ${request.operation} ${target}${hostWarning}${suffix}`,
+      formatApprovalTitle(request, reason, assistantContextSnippet(entries)),
       ["Allow this exact operation once", "Deny"],
-      { signal },
+      { signal, blockedKind: "permission" },
     );
     return selected === "Allow this exact operation once"
       ? "allow-once"

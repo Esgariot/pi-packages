@@ -206,24 +206,20 @@ test("legacy programmatic policies without strictAllowlist preserve approval beh
 });
 
 test("default policy allows TrustEvaluationAgent for system curl TLS on darwin only", () => {
-  const policy = createDefaultPolicy("/workspace/project");
-  if (process.platform === "darwin") {
-    assert.deepEqual(policy.network.allowMachLookup, [
-      "com.apple.TrustEvaluationAgent",
-    ]);
-  } else {
-    assert.equal(policy.network.allowMachLookup, undefined);
-  }
+  const darwinPolicy = createDefaultPolicy("/workspace/project", {}, "darwin");
+  assert.deepEqual(darwinPolicy.network.allowMachLookup, [
+    "com.apple.TrustEvaluationAgent",
+  ]);
+  const runtime = toSandboxRuntimeConfig(darwinPolicy);
+  assert.deepEqual(runtime.network.allowMachLookup, [
+    "com.apple.TrustEvaluationAgent",
+  ]);
+  darwinPolicy.network.allowMachLookup?.push("com.example.Service");
+  assert.deepEqual(runtime.network.allowMachLookup, [
+    "com.apple.TrustEvaluationAgent",
+  ]);
 
-  policy.network.allowMachLookup = ["com.apple.TrustEvaluationAgent"];
-  const runtime = toSandboxRuntimeConfig(policy);
-  assert.deepEqual(runtime.network.allowMachLookup, [
-    "com.apple.TrustEvaluationAgent",
-  ]);
-  policy.network.allowMachLookup.push("com.example.Service");
-  assert.deepEqual(runtime.network.allowMachLookup, [
-    "com.apple.TrustEvaluationAgent",
-  ]);
-  delete policy.network.allowMachLookup;
-  assert.equal(toSandboxRuntimeConfig(policy).network.allowMachLookup, undefined);
+  const linuxPolicy = createDefaultPolicy("/workspace/project", {}, "linux");
+  assert.equal(linuxPolicy.network.allowMachLookup, undefined);
+  assert.equal(toSandboxRuntimeConfig(linuxPolicy).network.allowMachLookup, undefined);
 });

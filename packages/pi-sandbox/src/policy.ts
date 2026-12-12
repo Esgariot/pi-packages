@@ -231,6 +231,7 @@ export function createWorkspaceSecretDenyWritePaths(
 export function createDefaultPolicy(
   cwd: string,
   options: CreateDefaultPolicyOptions = {},
+  platform: NodeJS.Platform = process.platform,
 ): SandboxPolicy {
   const workspace = resolve(cwd);
   const home = resolve(homedir());
@@ -266,7 +267,7 @@ export function createDefaultPolicy(
         ]),
         ...(packageIsInWorkspace ? [] : [PACKAGE_ROOT]),
         ...runtimePaths.denyWrite,
-        ...createWorkspaceSecretDenyWritePaths(workspace),
+        ...createWorkspaceSecretDenyWritePaths(workspace, platform),
       ],
     },
     network: {
@@ -278,7 +279,7 @@ export function createDefaultPolicy(
       allowUnixSockets: [],
       // Apple `curl` evaluates TLS trust through TrustEvaluationAgent XPC; without
       // this mach-lookup every system-curl HTTPS request fails with curl error 60.
-      ...(process.platform === "darwin"
+      ...(platform === "darwin"
         ? { allowMachLookup: ["com.apple.TrustEvaluationAgent"] }
         : {}),
     },

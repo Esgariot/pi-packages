@@ -193,7 +193,7 @@ export async function runSandboxedCommand(
   if (options.signal?.aborted) throw new Error("aborted");
 
   const invocation = commandInvocation(options);
-  let policy = options.policy ?? createDefaultPolicy(options.cwd);
+  let policy = options.policy ?? createDefaultPolicy(options.cwd, {}, platform);
   let brokerEnv = options.env ?? process.env;
   // Give every sandboxed command a private, writable temp dir (see
   // createCommandTempDir). The broker receives SANDBOX_TMPDIR_ENV and redirects
